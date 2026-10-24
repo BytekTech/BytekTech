@@ -81,13 +81,18 @@
 // pero se dibuja recién al detenerse sobre la marca. Cuelga de la marca en vez
 // de ocupar lugar bajo ella: así el reposo es de verdad sólo el icono.
 .body {
+  // Es un `popover`, y el navegador esconde los cerrados con `display: none`:
+  // eso la sacaría del buscador y del lector de pantalla. Cerrada se sigue
+  // dibujando acá, transparente, como antes de ser popover.
+  display: block;
   position: absolute;
-  top: 100%;
-  left: 50%;
+  inset: 100% auto auto 50%;
   z-index: 1;
   width: 17rem;
   max-width: 78vw;
-  margin-top: var(--space-3);
+  height: auto;
+  overflow: visible;
+  margin: var(--space-3) 0 0;
   padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -95,6 +100,7 @@
   // lado, que sigue corriendo por detrás.
   background: var(--surface);
   box-shadow: var(--shadow-md);
+  color: var(--ink);
   text-align: left;
   opacity: var(--reveal);
   // Invisible es intocable: escondida, la ficha no se interpone entre el dedo
@@ -108,6 +114,16 @@
   .tile:hover &,
   .tile:focus-within & {
     pointer-events: auto;
+  }
+
+  // Abierta vive en la capa superior, por encima de todo y sin recortes. Dónde
+  // cae lo calcula `FloatingCardsDirective`, que deja las coordenadas en el
+  // contenedor de la cinta; la separación con la marca ya va incluida.
+  &:popover-open {
+    position: fixed;
+    inset: var(--floating-top) auto auto var(--floating-left);
+    margin: 0;
+    transform: translateY(calc((1 - var(--reveal)) * -0.4rem));
   }
 }
 

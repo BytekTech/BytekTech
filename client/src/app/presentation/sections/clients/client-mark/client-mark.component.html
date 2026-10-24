@@ -1,4 +1,4 @@
-<article class="tile" [style.--brand]="brandColor()">
+<article class="tile" [style.--brand]="brandColor()" data-floating-anchor>
   <div class="mark" aria-hidden="true">
     <!--
       Con logotipo propio se muestra el logotipo; sin él, el patrón generado a
@@ -16,7 +16,11 @@
     }
   </div>
 
-  <div class="body">
+  <!--
+    `popover` es para que la ficha pueda subir a la capa superior y no la corte
+    la cinta; cerrada se sigue dibujando como siempre (ver la hoja de estilos).
+  -->
+  <div class="body" popover="manual">
     <div class="heading">
       <h3 class="name">
         @if (client().website) {

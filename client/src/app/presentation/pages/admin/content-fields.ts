@@ -5,8 +5,8 @@ import {
   ICON_MAX_BYTES,
   ICON_MAX_PIXELS,
   ICON_MIN_PIXELS,
-  IconIssue,
 } from '../../../domain/models/client-icon';
+import { ICON_MAX_SOURCE_BYTES, IconUploadIssue } from './icon-preparation';
 import {
   BITS_PATTERN,
   COLOR_PATTERN,
@@ -28,16 +28,21 @@ import {
 
 export type FieldKind = 'text' | 'textarea' | 'number' | 'color' | 'list' | 'image';
 
-/** Lo que el selector de archivos ofrece abrir, en el orden en que conviene. */
-export const ICON_ACCEPT = ICON_FORMATS.join(',');
+/**
+ * Lo que el selector de archivos ofrece abrir. Además de los formatos que se
+ * publican, cualquier imagen: el panel la convierte antes de guardarla.
+ */
+export const ICON_ACCEPT = [...ICON_FORMATS, 'image/*'].join(',');
 
 /** El motivo del rechazo de un icono, en palabras. */
-export function explainIconIssue(issue: IconIssue): string {
+export function explainIconIssue(issue: IconUploadIssue): string {
   switch (issue) {
     case 'format':
-      return 'Tiene que ser SVG, PNG o WebP';
+      return 'No se pudo abrir como imagen: probá con SVG, PNG, JPG o WebP';
     case 'weight':
-      return `No puede pesar más de ${ICON_MAX_BYTES / 1024} KB`;
+      return `No se pudo dejar por debajo de ${ICON_MAX_BYTES / 1024} KB`;
+    case 'sourceWeight':
+      return `El archivo no puede pesar más de ${ICON_MAX_SOURCE_BYTES / 1024 / 1024} MB`;
     case 'tooSmall':
       return `Tiene que medir al menos ${ICON_MIN_PIXELS}px de lado, o se vería blando`;
     case 'tooLarge':
@@ -192,7 +197,7 @@ export const SECTION_SPECS: readonly SectionSpec[] = [
         label: 'Icono',
         kind: 'image',
         perLang: false,
-        hint: `opcional: SVG, PNG o WebP · desde ${ICON_MIN_PIXELS}px · hasta ${ICON_MAX_BYTES / 1024} KB`,
+        hint: `opcional: SVG, PNG, JPG o WebP · desde ${ICON_MIN_PIXELS}px · se optimiza al subirla`,
         optional: true,
       },
       { key: 'industry', label: 'Rubro', kind: 'text', perLang: true },

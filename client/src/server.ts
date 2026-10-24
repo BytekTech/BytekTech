@@ -45,12 +45,24 @@ function readTemplate(): string | null {
     return null;
   }
 }
-const template = readTemplate();
-const scriptHashes = template === null ? Promise.resolve(null) : trustedScriptHashes(template);
+
+/**
+ * Se lee en el primer pedido y no al cargar el módulo: el build importa este
+ * archivo para extraer las rutas antes de escribir el template, y leerlo ahí
+ * daba un aviso falso en cada build.
+ */
+let scriptHashes: Promise<string[] | null> | undefined;
+function pageScriptHashes(): Promise<string[] | null> {
+  if (scriptHashes === undefined) {
+    const template = readTemplate();
+    scriptHashes = template === null ? Promise.resolve(null) : trustedScriptHashes(template);
+  }
+  return scriptHashes;
+}
 
 /** Una CSP por pedido, con su nonce: el render lo recibe para firmar sus scripts. */
 app.use((_req, res, next) => {
-  scriptHashes
+  pageScriptHashes()
     .then((hashes) => {
       const nonce = createNonce();
       res.locals['cspNonce'] = nonce;

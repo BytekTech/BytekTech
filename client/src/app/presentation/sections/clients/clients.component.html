@@ -10,7 +10,7 @@
     </header>
   </div>
 
-  <div class="viewport" role="group" [attr.aria-label]="t().clients.carouselLabel">
+  <div class="viewport" role="group" [attr.aria-label]="t().clients.carouselLabel" appFloatingCards>
     <ul class="track" appMarquee>
       @for (client of clients(); track client.id) {
         <li class="slot">

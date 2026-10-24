@@ -5,6 +5,7 @@ import {
   inject,
   PLATFORM_ID,
   signal,
+  WritableSignal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -17,7 +18,6 @@ import { ContentSection, SiteContent } from '../../../domain/models/site-content
 import { ContentRepository } from '../../../domain/repositories/content.repository';
 import { AdminSessionGateway } from '../../../domain/gateways/admin-session.gateway';
 import { ContentEditorGateway } from '../../../domain/gateways/content-editor.gateway';
-import { ICON_MAX_BYTES, IconIssue, iconIssue } from '../../../domain/models/client-icon';
 import {
   EditableItem,
   explainIconIssue,
@@ -29,23 +29,14 @@ import {
   SECTION_SPECS,
   specFor,
 } from './content-fields';
-
-/** Lee el archivo como data URI. Devuelve vacío si el navegador no pudo. */
-function readAsDataUri(file: File): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-    reader.onerror = () => resolve('');
-    reader.readAsDataURL(file);
-  });
-}
+import { IconUploadIssue, prepareIcon } from './icon-preparation';
 
 /** Si lo que se arrastra son archivos y no, por ejemplo, un texto seleccionado. */
 function carriesFiles(event: DragEvent): boolean {
   return event.dataTransfer?.types.includes('Files') ?? false;
 }
 
-type SaveState ='idle' | 'saving' | 'saved' | 'failed';
+type SaveState = 'idle' | 'saving' | 'saved' | 'removed' | 'failed';
 
 /** Borrador de trabajo: el contenido tal como se está editando, aún sin publicar. */
 type Draft = Record<ContentSection, EditableItem[]>;
@@ -86,6 +77,12 @@ export class AdminComponent {
   readonly saveError = signal('');
 
   private readonly draft = signal<Draft | null>(null);
+  /**
+   * Lo que el sitio muestra hoy. Una baja se publica sobre esto y no sobre el
+   * borrador: eliminar una entrada no tiene por qué publicar de paso lo que se
+   * venía editando en las demás.
+   */
+  private readonly published = signal<Draft | null>(null);
   /**
    * Qué filas están abiertas: la lista se lee de un vistazo y se edita de a una.
    * Se sigue por posición, que es como las identifican las acciones de la fila
@@ -199,7 +196,7 @@ export class AdminComponent {
   }
 
   /**
-   * Toma el archivo elegido, lo revisa entero y lo guarda embebido.
+   * Toma el archivo elegido, lo ajusta si hace falta y lo guarda embebido.
    *
    * El rechazo se dice acá y no al publicar: quien acaba de elegir un archivo
    * necesita enterarse en el momento de que ese no va, y con qué se queda corto.
@@ -271,25 +268,12 @@ export class AdminComponent {
       return;
     }
 
-    // El peso se mira antes de leerlo: no tiene sentido cargar en memoria algo
-    // que ya se sabe que no entra.
-    if (file.size > ICON_MAX_BYTES) {
-      this.rejectIcon(row, 'weight');
+    const prepared = await prepareIcon(file);
+    if ('issue' in prepared) {
+      this.rejectIcon(row, prepared.issue);
       return;
     }
-
-    const source = await readAsDataUri(file);
-    if (!source) {
-      this.rejectIcon(row, 'unreadable');
-      return;
-    }
-
-    const issue = iconIssue(source);
-    if (issue) {
-      this.rejectIcon(row, issue);
-      return;
-    }
-    this.update(row, field, source);
+    this.update(row, field, prepared.source);
   }
 
   clearIcon(row: number, field: FieldSpec): void {
@@ -303,7 +287,7 @@ export class AdminComponent {
     return rejected?.row === row ? rejected.message : null;
   }
 
-  private rejectIcon(row: number, issue: IconIssue): void {
+  private rejectIcon(row: number, issue: IconUploadIssue): void {
     this.rejectedIcon.set({ row, message: explainIconIssue(issue) });
   }
 
@@ -327,9 +311,34 @@ export class AdminComponent {
     this.expanded.set(new Set([this.items().length - 1]));
   }
 
-  remove(index: number): void {
-    this.editSection((items) => items.filter((_, position) => position !== index));
+  /**
+   * Borrar baja la entrada del sitio en el acto, y sólo esa: el resto de la
+   * sección sale tal como está publicado, no como está en el borrador.
+   *
+   * La fila desaparece del panel recién cuando el servidor confirma. Si la
+   * baja falla, la entrada sigue en el sitio, y el panel tiene que seguir
+   * mostrándola para que se pueda volver a intentar.
+   */
+  async remove(index: number): Promise<void> {
+    const section = this.activeSection();
+    const removed = this.items()[index];
+    const live = this.published()?.[section] ?? [];
     this.expanded.set(new Set());
+
+    // Lo que nunca se publicó no hay que bajarlo de ningún lado.
+    if (!removed || !live.some((item) => item.id === removed.id)) {
+      this.editSection((items) => items.filter((_, position) => position !== index));
+      return;
+    }
+
+    const saved = await this.publish(
+      section,
+      live.filter((item) => item.id !== removed.id),
+      'removed',
+    );
+    if (saved) {
+      this.setSection(this.draft, section, (items) => items.filter((item) => item.id !== removed.id));
+    }
   }
 
   move(index: number, offset: number): void {
@@ -363,31 +372,46 @@ export class AdminComponent {
     await firstValueFrom(this.session.logout());
     this.isAuthenticated.set(false);
     this.draft.set(null);
+    this.published.set(null);
   }
 
   /** Publica la sección abierta. Lo que no pasa la validación del servidor no se guarda. */
   async save(): Promise<void> {
     const section = this.activeSection();
-    const items = this.items();
+    const saved = await this.publish(section, this.items(), 'saved');
+    if (saved) {
+      this.setSection(this.draft, section, () => saved);
+    }
+    // El servidor dice que algo no pasa, no cuál: a partir de un rechazo el
+    // panel señala en rojo todo lo que él mismo sabe que va a hacerlo rechazar.
+    this.showIssues.set(!saved);
+  }
 
+  /**
+   * Manda una sección al servidor y deja dicho cómo salió. Devuelve lo que
+   * quedó publicado, o `null` si el servidor lo rechazó.
+   */
+  private async publish(
+    section: ContentSection,
+    items: EditableItem[],
+    outcome: 'saved' | 'removed',
+  ): Promise<EditableItem[] | null> {
     this.saveState.set('saving');
     this.saveError.set('');
     try {
-      const saved = await firstValueFrom(
+      const saved = (await firstValueFrom(
         this.editor.save(section, items as unknown as SiteContent[typeof section]),
-      );
-      this.editSection(() => saved as unknown as EditableItem[]);
+      )) as unknown as EditableItem[];
+      this.setSection(this.published, section, () => saved);
       // El sitio y el panel son la misma aplicación: sin avisarle al repositorio,
       // volver al sitio sin recargar seguía mostrando lo de antes de publicar.
       this.content.refresh();
-      this.saveState.set('saved');
-      this.showIssues.set(false);
+      this.saveState.set(outcome);
+      return saved;
     } catch (error) {
       this.saveState.set('failed');
       this.saveError.set(this.explain(error));
-      // El servidor dice que algo no pasa, no cuál: a partir de acá el panel
-      // señala en rojo todo lo que él mismo sabe que va a hacerlo rechazar.
-      this.showIssues.set(true);
+      return null;
     }
   }
 
@@ -418,13 +442,19 @@ export class AdminComponent {
 
   private editSection(change: (items: EditableItem[]) => EditableItem[]): void {
     this.saveState.set('idle');
-    this.draft.update((draft) => {
-      if (!draft) {
-        return draft;
-      }
-      const section = this.activeSection();
-      return { ...draft, [section]: change(draft[section]) };
-    });
+    this.setSection(this.draft, this.activeSection(), change);
+  }
+
+  /**
+   * Cambia una sección de una copia del contenido. La sección viaja explícita:
+   * la respuesta del servidor puede llegar cuando ya se pasó a otra.
+   */
+  private setSection(
+    target: WritableSignal<Draft | null>,
+    section: ContentSection,
+    change: (items: EditableItem[]) => EditableItem[],
+  ): void {
+    target.update((content) => content && { ...content, [section]: change(content[section]) });
   }
 
   private async restoreSession(): Promise<void> {
@@ -442,6 +472,7 @@ export class AdminComponent {
   private async loadContent(): Promise<void> {
     const content = await firstValueFrom(this.content.getContent());
     this.draft.set(structuredClone(content) as unknown as Draft);
+    this.published.set(structuredClone(content) as unknown as Draft);
   }
 
   /** Traduce el motivo del rechazo a algo accionable, sin filtrar detalles del servidor. */

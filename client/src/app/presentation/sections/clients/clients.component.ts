@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ClientRepository } from '../../../domain/repositories/client.repository';
 import { LanguageService } from '../../../application/language.service';
+import { FloatingCardsDirective } from '../../shared/floating-card.directive';
 import { MarqueeDirective } from '../../shared/marquee.directive';
 import { ClientMarkComponent } from './client-mark/client-mark.component';
 
 @Component({
   selector: 'app-clients',
-  imports: [ClientMarkComponent, MarqueeDirective],
+  imports: [ClientMarkComponent, FloatingCardsDirective, MarqueeDirective],
   templateUrl: './clients.component.html',
   styleUrl: './clients.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

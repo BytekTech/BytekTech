@@ -13,7 +13,6 @@ export const COMPANY: Company = {
   location: 'Buenos Aires, Argentina',
   foundedYear: 2023,
   social: [
-    { name: 'LinkedIn', url: 'https://www.linkedin.com/company/bytek-technology' },
     { name: 'Instagram', url: 'https://www.instagram.com/bytek_ar' },
   ],
 };

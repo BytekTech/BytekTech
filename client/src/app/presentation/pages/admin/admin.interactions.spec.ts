@@ -319,6 +319,67 @@ describe('AdminComponent — botones y acciones', () => {
       expect(rowIds(fixture)).toEqual(['segunda']);
       expect(rowsOf(fixture).length).toBe(1);
     });
+
+    it('«Eliminar» baja la entrada del sitio sin pasar por «Publicar»', async () => {
+      const editor = new AcceptingEditor();
+      const content = new FixedContent();
+      const save = spyOn(editor, 'save').and.callThrough();
+      const refresh = spyOn(content, 'refresh');
+      const fixture = await renderAdmin({ editor, content });
+
+      await click(fixture, buttonNamed(rowsOf(fixture)[0], 'Eliminar'));
+
+      expect(save).toHaveBeenCalledOnceWith('clients', jasmine.any(Array) as never);
+      expect(save.calls.mostRecent().args[1].map((item) => item.id)).toEqual(['segunda']);
+      expect(refresh).toHaveBeenCalled();
+      expect(hostOf(fixture).querySelector('[role="status"]')?.textContent).toContain('Eliminado');
+    });
+
+    it('«Eliminar» no publica lo que se venía editando en las otras filas', async () => {
+      const editor = new AcceptingEditor();
+      const save = spyOn(editor, 'save').and.callThrough();
+      const fixture = await renderAdmin({ editor });
+
+      typeInto(controlsOf(rowsOf(fixture)[1])[RUBRO], 'Rubro sin publicar');
+      await settle(fixture);
+      await click(fixture, buttonNamed(rowsOf(fixture)[0], 'Eliminar'));
+
+      const sent = save.calls.mostRecent().args[1] as unknown as { copy: { es: { industry: string } } }[];
+      expect(sent[0].copy.es.industry).toBe('Rubro dos');
+      // El borrador sigue con su cambio, pendiente de «Publicar sección».
+      expect(fixture.componentInstance.items()[0].copy.es['industry']).toBe('Rubro sin publicar');
+    });
+
+    it('una fila que nunca se publicó se elimina sin ir al servidor', async () => {
+      const editor = new AcceptingEditor();
+      const save = spyOn(editor, 'save').and.callThrough();
+      const fixture = await renderAdmin({ editor });
+      await click(fixture, buttonNamed(hostOf(fixture), 'Agregar'));
+
+      await click(fixture, buttonNamed(rowsOf(fixture)[2], 'Eliminar'));
+
+      expect(save).not.toHaveBeenCalled();
+      expect(rowIds(fixture)).toEqual(['primera', 'segunda']);
+    });
+
+    it('mientras se publica una baja, «Eliminar» queda deshabilitado', async () => {
+      const editor = new PendingEditor();
+      const fixture = await renderAdmin({ editor });
+
+      buttonNamed(rowsOf(fixture)[0], 'Eliminar').click();
+      await fixture.whenStable();
+
+      expect(buttonNamed(rowsOf(fixture)[0], 'Eliminar').disabled).toBeTrue();
+    });
+
+    it('si la baja no se puede publicar, lo dice y la fila sigue ahí', async () => {
+      const fixture = await renderAdmin({ editor: new RejectingEditor() });
+
+      await click(fixture, buttonNamed(rowsOf(fixture)[0], 'Eliminar'));
+
+      expect(hostOf(fixture).querySelector('[role="alert"]')).not.toBeNull();
+      expect(rowIds(fixture)).toEqual(['primera', 'segunda']);
+    });
   });
 
   describe('campos', () => {
