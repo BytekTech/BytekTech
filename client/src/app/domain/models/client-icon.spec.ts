@@ -188,7 +188,11 @@ describe('iconIssue', () => {
   it('rechaza el que se vería blando por chico', () => {
     const chico = ICON_MIN_PIXELS - 1;
 
-    expect(iconIssue(dataUri('image/png', png(chico, ICON_MIN_PIXELS)))).toBe('tooSmall');
+    expect(iconIssue(dataUri('image/png', png(chico, chico)))).toBe('tooSmall');
+  });
+
+  it('acepta un logo apaisado por su lado largo', () => {
+    expect(iconIssue(dataUri('image/png', png(ICON_MIN_PIXELS * 4, ICON_MIN_PIXELS / 2)))).toBeNull();
   });
 
   it('rechaza el que es más grande de lo que agrega nitidez', () => {

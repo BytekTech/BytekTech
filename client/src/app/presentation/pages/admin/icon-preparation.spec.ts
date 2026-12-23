@@ -1,4 +1,5 @@
-import { ICON_MAX_PIXELS, ICON_MIN_PIXELS, iconIssue, parseIconDataUri, readPixelSize } from '../../../domain/models/client-icon';
+import { ICON_MIN_PIXELS, iconIssue, parseIconDataUri, readPixelSize } from '../../../domain/models/client-icon';
+import { ICON_TARGET_BYTES, ICON_TARGET_PIXELS } from '../../../domain/models/icon-encoding';
 import { pngFile } from './admin.testing';
 import { ICON_MAX_SOURCE_BYTES, prepareIcon, PreparedIcon } from './icon-preparation';
 
@@ -36,7 +37,14 @@ describe('prepareIcon', () => {
 
     expect(icon?.format).toBe('image/webp');
     expect(iconIssue(source)).toBeNull();
-    expect(readPixelSize(icon!)).toEqual({ width: ICON_MAX_PIXELS, height: 683 });
+    expect(readPixelSize(icon!)).toEqual({ width: ICON_TARGET_PIXELS, height: 341 });
+    expect(icon!.bytes.length).toBeLessThanOrEqual(ICON_TARGET_BYTES);
+  });
+
+  it('acepta un logo apaisado', async () => {
+    const source = sourceOf(await prepareIcon(await photo(2400, 400, 'image/png')));
+
+    expect(iconIssue(source)).toBeNull();
   });
 
   it('achica un PNG que se pasa del lado máximo', async () => {

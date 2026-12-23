@@ -1,4 +1,4 @@
-import { ICON_MAX_PIXELS, ICON_MIN_PIXELS, PixelSize } from './client-icon';
+import { ICON_MAX_BYTES, ICON_MIN_PIXELS, PixelSize } from './client-icon';
 
 /**
  * Cómo llevar una imagen cualquiera —una foto de celular, un PNG enorme— a un
@@ -7,6 +7,20 @@ import { ICON_MAX_PIXELS, ICON_MIN_PIXELS, PixelSize } from './client-icon';
  * Es sólo el plan: qué medidas y qué calidades probar, en qué orden. Dibujar y
  * codificar le toca a quien tenga un navegador a mano.
  */
+
+/**
+ * Lado al que se lleva lo que se recodifica. Es el doble de lo que la marca
+ * llega a ocupar en pantalla de densidad triple: más que esto sólo suma peso.
+ * El servidor acepta hasta `ICON_MAX_PIXELS`; esto es a lo que apunta el panel.
+ */
+export const ICON_TARGET_PIXELS = 512;
+
+/**
+ * Peso al que apunta el panel por icono. Todos los clientes viajan juntos en un
+ * solo pedido y dentro del HTML de cada visita: con el tope del servidor
+ * (`ICON_MAX_BYTES`) por logo, una docena ya no entraba.
+ */
+export const ICON_TARGET_BYTES = Math.min(32 * 1024, ICON_MAX_BYTES);
 
 /** Calidades de WebP a probar, de la más fiel a la más liviana. */
 export const ICON_QUALITY_STEPS = [0.9, 0.8, 0.7, 0.6, 0.5] as const;
@@ -22,8 +36,8 @@ export interface EncodingAttempt extends PixelSize {
   quality: number;
 }
 
-function shortestSide(size: PixelSize): number {
-  return Math.min(size.width, size.height);
+function longestSide(size: PixelSize): number {
+  return Math.max(size.width, size.height);
 }
 
 function scaled(size: PixelSize, factor: number): PixelSize {
@@ -34,7 +48,7 @@ function scaled(size: PixelSize, factor: number): PixelSize {
 }
 
 /** La medida que entra en el lado máximo sin deformarse. Nunca agranda. */
-export function fitWithin(size: PixelSize, maxSide = ICON_MAX_PIXELS): PixelSize {
+export function fitWithin(size: PixelSize, maxSide = ICON_TARGET_PIXELS): PixelSize {
   const longest = Math.max(size.width, size.height);
   if (longest <= maxSide) {
     return size;
@@ -53,7 +67,7 @@ export function fitWithin(size: PixelSize, maxSide = ICON_MAX_PIXELS): PixelSize
 export function encodingAttempts(source: PixelSize): EncodingAttempt[] {
   const fitted = fitWithin(source);
   const sizes = SCALE_STEPS.map((factor) => scaled(fitted, factor)).filter(
-    (size) => shortestSide(size) >= ICON_MIN_PIXELS,
+    (size) => longestSide(size) >= ICON_MIN_PIXELS,
   );
   return sizes.flatMap((size) => ICON_QUALITY_STEPS.map((quality) => ({ ...size, quality })));
 }

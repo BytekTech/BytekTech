@@ -1,13 +1,18 @@
 import { ICON_MAX_BYTES, IconIssue, iconIssue } from '../../../domain/models/client-icon';
-import { EncodingAttempt, encodingAttempts } from '../../../domain/models/icon-encoding';
+import {
+  EncodingAttempt,
+  encodingAttempts,
+  ICON_TARGET_BYTES,
+} from '../../../domain/models/icon-encoding';
 
 /**
  * Convierte el archivo que se elige en el panel en un icono publicable.
  *
- * Lo que ya cumple las reglas se guarda tal cual: volver a codificarlo sólo le
- * quitaría calidad. Lo demás —una foto JPG de varios megas, un PNG de 4000px—
- * se achica y se pasa a WebP en el navegador hasta que entra. El resultado se
- * valida con las mismas reglas que aplica el servidor, que no cambia.
+ * Lo que ya cumple las reglas y es liviano se guarda tal cual: volver a
+ * codificarlo sólo le quitaría calidad. Lo demás —una foto JPG de varios megas,
+ * un PNG de 4000px, uno que cumple pero pesa 90 KB— se achica y se pasa a WebP
+ * en el navegador hasta quedar en `ICON_TARGET_BYTES`. El resultado se valida
+ * con las mismas reglas que aplica el servidor, que no cambia.
  */
 
 /**
@@ -76,7 +81,7 @@ async function reencode(bitmap: ImageBitmap): Promise<PreparedIcon> {
 
   for (const attempt of attempts) {
     const blob = await encode(bitmap, attempt);
-    if (!blob || blob.size > ICON_MAX_BYTES) {
+    if (!blob || blob.size > ICON_TARGET_BYTES) {
       continue;
     }
     const source = await readAsDataUri(blob);
@@ -93,9 +98,10 @@ export async function prepareIcon(file: File): Promise<PreparedIcon> {
   }
 
   const original = await asIs(file);
+  const usable = 'source' in original;
   // Un SVG no se rasteriza: perdería justo lo que lo hace preferible, y uno
   // con código adentro no se publica de ninguna forma.
-  if ('source' in original || file.type === SVG) {
+  if (file.type === SVG || (usable && file.size <= ICON_TARGET_BYTES)) {
     return original;
   }
 
@@ -105,7 +111,9 @@ export async function prepareIcon(file: File): Promise<PreparedIcon> {
     return original;
   }
   try {
-    return await reencode(bitmap);
+    const reencoded = await reencode(bitmap);
+    // Si no se logró aliviarlo, lo que ya cumplía las reglas sigue sirviendo.
+    return 'source' in reencoded || !usable ? reencoded : original;
   } finally {
     bitmap.close();
   }

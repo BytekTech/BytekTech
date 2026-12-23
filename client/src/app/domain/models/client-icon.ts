@@ -28,9 +28,11 @@ export const ICON_MAX_BYTES = 100 * 1024;
 export const ICON_MAX_DATA_URI_LENGTH = Math.ceil((ICON_MAX_BYTES * 4) / 3) + 64;
 
 /**
- * Lado mínimo de un icono de mapa de bits. La marca se dibuja a unos 112px, y
- * en una pantalla de densidad triple eso son 336px reales: con menos de esto se
- * ve blando justo donde tiene que verse nítido.
+ * Lado mínimo de un icono de mapa de bits, medido sobre su lado más largo. La
+ * marca se dibuja en un cuadro de unos 76px (68 más el zoom del hover), que en
+ * una pantalla de densidad triple son unos 230px reales. El logo entra entero
+ * en ese cuadro (`object-fit: contain`), así que el lado que lo llena es el
+ * largo: un logo apaisado de 1000×200 se ve tan nítido como uno de 1000×1000.
  */
 export const ICON_MIN_PIXELS = 256;
 
@@ -232,7 +234,7 @@ export function iconIssue(value: string): IconIssue | null {
   if (!size || size.width === 0 || size.height === 0) {
     return 'unreadable';
   }
-  if (Math.min(size.width, size.height) < ICON_MIN_PIXELS) {
+  if (Math.max(size.width, size.height) < ICON_MIN_PIXELS) {
     return 'tooSmall';
   }
   if (Math.max(size.width, size.height) > ICON_MAX_PIXELS) {

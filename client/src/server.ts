@@ -83,10 +83,13 @@ app.post('/api/contact', express.json({ limit: '16kb' }), createContactHandler(c
 app.get('/api/content', getContent(contentStore));
 app.put(
   '/api/content/:section',
-  // Los iconos viajan en base64 dentro de la sección: el tope tiene que dejar
-  // pasar una cinta entera de clientes con logo, no sólo dos o tres.
-  express.json({ limit: '2mb' }),
+  // La sesión se mira antes de leer el cuerpo: sin ella no se parsea ni un
+  // byte, por grande que sea el tope.
   requireAdmin,
+  // Los iconos viajan en base64 dentro de la sección: el tope tiene que dejar
+  // pasar una cinta entera de clientes con logo. Queda por debajo de los 4,5 MB
+  // que Vercel admite como cuerpo de una función.
+  express.json({ limit: '4mb' }),
   putSection(contentStore),
 );
 

@@ -44,7 +44,7 @@ export function explainIconIssue(issue: IconUploadIssue): string {
     case 'sourceWeight':
       return `El archivo no puede pesar más de ${ICON_MAX_SOURCE_BYTES / 1024 / 1024} MB`;
     case 'tooSmall':
-      return `Tiene que medir al menos ${ICON_MIN_PIXELS}px de lado, o se vería blando`;
+      return `Tiene que medir al menos ${ICON_MIN_PIXELS}px en su lado más largo, o se vería blando`;
     case 'tooLarge':
       return `No puede pasar de ${ICON_MAX_PIXELS}px de lado`;
     case 'unsafe':
