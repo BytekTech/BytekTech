@@ -6,7 +6,7 @@ import { Company } from '../../domain/models/company.model';
 // ─────────────────────────────────────────────────────────────────────────────
 export const COMPANY: Company = {
   name: 'Bytek Technology',
-  siteUrl: 'https://bytektechnology.com',
+  siteUrl: 'https://bytektechnology.com.ar',
   legalName: 'Bytek Technology',
   email: 'bytektechnology@gmail.com',
   phone: '+54 11 5963-8765',

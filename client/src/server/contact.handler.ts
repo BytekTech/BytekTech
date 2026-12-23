@@ -19,7 +19,7 @@ function buildEmailHtml(fields: ContactFields): string {
   const companyLine = fields.company ? `<p><b>Empresa:</b> ${escapeHtml(fields.company)}</p>` : '';
 
   return `
-    <h2>Nuevo mensaje desde bytektechnology.com</h2>
+    <h2>Nuevo mensaje desde Bytek Web</h2>
     <p><b>Nombre:</b> ${escapeHtml(fields.name)}</p>
     <p><b>Email:</b> ${escapeHtml(fields.email)}</p>
     ${companyLine}

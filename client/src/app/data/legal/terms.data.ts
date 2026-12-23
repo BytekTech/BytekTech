@@ -19,14 +19,14 @@ export const TERMS: LegalDocument = {
         es: {
           heading: 'Objeto y aceptación',
           paragraphs: [
-            'Estos términos y condiciones regulan el acceso y el uso del sitio bytektechnology.com y de los formularios que ofrece. Navegar el sitio implica aceptarlos en su totalidad.',
+            'Estos términos y condiciones regulan el acceso y el uso del sitio bytektechnology.com.ar y de los formularios que ofrece. Navegar el sitio implica aceptarlos en su totalidad.',
             'Quien no esté de acuerdo con alguna de estas cláusulas debe abstenerse de utilizar el sitio.',
           ],
         },
         en: {
           heading: 'Purpose and acceptance',
           paragraphs: [
-            'These terms and conditions govern access to and use of bytektechnology.com and the forms it offers. Browsing the site implies full acceptance of them.',
+            'These terms and conditions govern access to and use of bytektechnology.com.ar and the forms it offers. Browsing the site implies full acceptance of them.',
             'Anyone who disagrees with any of these clauses should refrain from using the site.',
           ],
         },
@@ -38,7 +38,7 @@ export const TERMS: LegalDocument = {
         es: {
           heading: 'Titular del sitio',
           paragraphs: [
-            'El sitio es operado por Bytek Technology, con domicilio en Buenos Aires, Argentina, CUIT [COMPLETAR: CUIT], en adelante «Bytek».',
+            'El sitio es operado por Bytek Technology, con domicilio en Buenos Aires, Argentina, en adelante «Bytek».',
             'Para cualquier consulta relacionada con estos términos, el canal de contacto es bytektechnology@gmail.com.',
           ],
         },

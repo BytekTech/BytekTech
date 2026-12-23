@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://bytektechnology.com/sitemap.xml
+Sitemap: https://bytektechnology.com.ar/sitemap.xml

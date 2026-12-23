@@ -1,0 +1,12 @@
+# Bytek Technology
+
+> Estudio de desarrollo web, aplicaciones móviles y bots de WhatsApp con IA en Lomas del Mirador, Zona Oeste y Gran Buenos Aires, Argentina.
+
+## Servicios principales
+- Desarrollo de sitios web y landing pages optimizadas (Angular, Next.js, React).
+- Aplicaciones móviles multiplataforma.
+- Automatizaciones y bots de WhatsApp integrados con IA y bases de conocimiento (RAG).
+
+## Enlaces
+- [Inicio](https://bytektechnology.com.ar/)
+- [Términos y condiciones](https://bytektechnology.com.ar/terms)

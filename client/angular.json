@@ -44,8 +44,8 @@
             },
             "security": {
               "allowedHosts": [
-                "bytektechnology.com",
-                "www.bytektechnology.com",
+                "bytektechnology.com.ar",
+                "www.bytektechnology.com.ar",
                 "*.vercel.app",
                 "localhost"
               ]
